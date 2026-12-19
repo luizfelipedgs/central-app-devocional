@@ -13,4 +13,5 @@ esbuild.buildSync({ entryPoints: [path.join(root, 'ui/src/app.js')], bundle: tru
 for (const f of ['index.html', 'styles.css']) fs.copyFileSync(path.join(root, 'ui/src', f), path.join(dist, f));
 fs.copyFileSync(path.join(root, 'shared/templates.js'), path.join(dist, 'templates.js'));
 for (const f of ['logo.svg', 'abertura.mp3']) { const p = path.join(root, 'ui/src', f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(dist, f)); }
-console.log('UI pronta');
+esbuild.buildSync({ entryPoints: [path.join(root, 'main/main.js')], bundle: true, platform: 'node', target: 'node20', outfile: path.join(root, 'main/bundle.js'), external: ['electron'], legalComments: 'none' });
+console.log('UI e processo principal prontos');

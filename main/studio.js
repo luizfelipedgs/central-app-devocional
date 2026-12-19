@@ -154,7 +154,11 @@ async function renderCarouselProject(id, { slides, layout, title, caption, hasht
 async function slideImageAI(query, text, page_id) { return G.slideImage(query, text, page(page_id)); }
 
 /* ---------- Reels ---------- */
-const ffmpegPath = () => require('ffmpeg-static').replace('app.asar', 'app.asar.unpacked');
+const ffmpegPath = () => {
+  const { app } = require('electron');
+  if (app.isPackaged) return path.join(process.resourcesPath, 'ffmpeg', process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg');
+  return require('ffmpeg' + '-static');
+};
 function listMusic() { const d = path.join(store.dir(), 'musicas'); return fs.readdirSync(d).filter((f) => /\.(mp3|m4a|wav|aac|ogg)$/i.test(f)).map((f) => ({ name: f.replace(/\.[^.]+$/, ''), path: path.join(d, f) })); }
 function addMusic(src) { const d = path.join(store.dir(), 'musicas', path.basename(src)); fs.copyFileSync(src, d); return d; }
 async function toReel(id, { audio_source, start_seconds = 0, duration_seconds = 8, bg_color }) {

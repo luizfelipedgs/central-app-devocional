@@ -4,6 +4,12 @@ const path = require('path'), fs = require('fs');
 const store = require('./store');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+// Qualquer erro na abertura aparece numa janela, em vez de o programa fechar em silêncio.
+function fatal(e) {
+  try { fs.appendFileSync(path.join(app.getPath('userData'), 'erros.log'), new Date().toISOString() + ' ' + (e?.stack || e) + '\n'); } catch {}
+  try { dialog.showErrorBox('Central Deus eu Sigo', 'Não foi possível abrir o programa.\n\n' + (e?.message || e)); } catch {}
+}
+process.on('uncaughtException', fatal);
 let win = null;
 
 function createWindow() {
@@ -47,7 +53,7 @@ ipcMain.handle('call', async (_e, name, ...args) => {
   return fn(...args);
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(() => { try {
   store.load();
   const S = require('./studio'), T = require('./telegram'), K = require('./kiwify'), R = require('./render');
   S.ensureDefaultPage();
@@ -85,9 +91,15 @@ app.whenReady().then(() => {
     // kiwify do próprio usuário
     kiwifyConnect: K.connect, kiwifyDisconnect: K.disconnect, kiwifySales: K.sales, kiwifyStats: K.stats,
   });
+  if (process.env.CENTRAL_SELFTEST) {
+    // verificação automática do pacote: gera um card e um Reels e encerra
+    (async () => { try { const [p] = await S.generateFrases({ page_id: S.listPages()[0].id, phrases_text: 'Teste ==Central==', use_ai_caption: false }); const r = await S.toReel(p.id, { duration_seconds: 3 }); fs.writeFileSync(process.env.CENTRAL_SELFTEST, JSON.stringify({ png: p.preview_path, mp4: r.reel_path })); } catch (e) { fs.writeFileSync(process.env.CENTRAL_SELFTEST, 'ERRO ' + e.stack); } app.exit(0); })();
+    return;
+  }
   createWindow();
   setupUpdater();
   T.start();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  } catch (e) { fatal(e); app.quit(); }
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

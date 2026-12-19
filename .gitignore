@@ -2,3 +2,4 @@ node_modules/
 release/
 ui/dist/
 main/fonts/
+main/bundle.js

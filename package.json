@@ -1,9 +1,9 @@
 {
   "name": "deuseusigo-central",
   "productName": "Central Deus eu Sigo",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Métricas e estúdio de posts do Deus eu Sigo para ADM e afiliados",
-  "main": "main/main.js",
+  "main": "main/bundle.js",
   "author": "Deus eu Sigo",
   "license": "UNLICENSED",
   "scripts": {
@@ -13,12 +13,7 @@
     "dist:mac": "npm run build:ui && electron-builder --mac --publish never",
     "release": "npm run build:ui && electron-builder --publish always"
   },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.45.4",
-    "archiver": "^7.0.1",
-    "electron-updater": "^6.3.9",
-    "ffmpeg-static": "^5.2.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "@fontsource/anton": "^5.1.0",
     "@fontsource/bebas-neue": "^5.1.0",
@@ -31,7 +26,11 @@
     "electron": "^33.2.1",
     "electron-builder": "^25.1.8",
     "esbuild": "^0.24.0",
-    "resedit": "^2.0.3"
+    "resedit": "^2.0.3",
+    "@supabase/supabase-js": "^2.45.4",
+    "archiver": "^7.0.1",
+    "electron-updater": "^6.3.9",
+    "ffmpeg-static": "^5.2.0"
   },
   "build": {
     "appId": "com.deuseusigo.central",
@@ -41,12 +40,11 @@
       "buildResources": "build"
     },
     "files": [
-      "main/**",
+      "main/bundle.js",
+      "main/preload.js",
+      "main/fonts/**",
       "ui/dist/**",
       "package.json"
-    ],
-    "asarUnpack": [
-      "node_modules/ffmpeg-static/**"
     ],
     "publish": [
       {
@@ -100,7 +98,17 @@
       "gatekeeperAssess": false,
       "identity": "-"
     },
-    "afterPack": "scripts/after-pack.js"
+    "afterPack": "scripts/after-pack.js",
+    "extraResources": [
+      {
+        "from": "node_modules/ffmpeg-static",
+        "to": "ffmpeg",
+        "filter": [
+          "ffmpeg",
+          "ffmpeg.exe"
+        ]
+      }
+    ]
   },
   "repository": {
     "type": "git",
