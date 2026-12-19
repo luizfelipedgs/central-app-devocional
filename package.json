@@ -1,0 +1,109 @@
+{
+  "name": "deuseusigo-central",
+  "productName": "Central Deus eu Sigo",
+  "version": "1.0.0",
+  "description": "Métricas e estúdio de posts do Deus eu Sigo para ADM e afiliados",
+  "main": "main/main.js",
+  "author": "Deus eu Sigo",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.js",
+    "start": "npm run build:ui && electron .",
+    "dist:win": "npm run build:ui && electron-builder --win --publish never",
+    "dist:mac": "npm run build:ui && electron-builder --mac --publish never",
+    "release": "npm run build:ui && electron-builder --publish always"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "archiver": "^7.0.1",
+    "electron-updater": "^6.3.9",
+    "ffmpeg-static": "^5.2.0"
+  },
+  "devDependencies": {
+    "@fontsource/anton": "^5.1.0",
+    "@fontsource/bebas-neue": "^5.1.0",
+    "@fontsource/inter": "^5.1.0",
+    "@fontsource/lora": "^5.1.0",
+    "@fontsource/montserrat": "^5.1.0",
+    "@fontsource/open-sans": "^5.1.0",
+    "@fontsource/playfair-display": "^5.1.0",
+    "@fontsource/poppins": "^5.1.0",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.0",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.deuseusigo.central",
+    "productName": "Central Deus eu Sigo",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main/**",
+      "ui/dist/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/**"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "luizfelipedgs",
+        "repo": "deuseusigo-central",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Central-Deus-eu-Sigo-Setup-${version}.${ext}",
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Central Deus eu Sigo"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.business",
+      "artifactName": "Central-Deus-eu-Sigo-${version}-${arch}.${ext}",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "identity": "-"
+    },
+    "afterPack": "scripts/after-pack.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luizfelipedgs/deuseusigo-central.git"
+  }
+}

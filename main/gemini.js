@@ -1,0 +1,72 @@
+// Google Gemini: legendas, OCR de prints, carrosséis (tema ou lote) e imagens por slide.
+const fs = require('fs'), path = require('path');
+const store = require('./store');
+const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
+
+const key = () => { const k = store.getSecret('gemini_api_key'); if (!k) throw new Error('Configure a chave do Gemini em Configurações.'); return k; };
+const textModel = () => store.getSetting('gemini_model', 'gemini-2.5-flash');
+const imageModel = () => store.getSetting('gemini_image_model', 'gemini-2.5-flash-image');
+
+async function call(model, body) {
+  const r = await fetch(BASE + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key() }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Gemini: ' + (d.error?.message || r.status));
+  return d;
+}
+async function json(prompt, schema, images) {
+  const parts = [{ text: prompt }];
+  for (const im of images || []) parts.push({ inline_data: { mime_type: im.mime || 'image/png', data: im.data } });
+  const d = await call(textModel(), { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.9 } });
+  const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '{}';
+  return JSON.parse(txt);
+}
+
+function voice(page) {
+  if (!page) return '';
+  return `Página: ${page.name || ''} (${page.handle || ''}). Nicho: ${page.niche || ''}. Público-alvo: ${page.target_audience || ''}.
+Tom de voz: ${page.tone || ''}. Exemplo de legenda da página: """${page.sample_caption || ''}""". CTA padrão: ${page.default_cta || ''}.
+Padrão de legenda: ${page.caption_pattern || ''}. Palavras a evitar: ${page.forbidden_words || ''}.
+Regras fixas: português do Brasil; escrita direta; nunca usar frases de contraste do tipo "não é X, é Y" ou "não precisa X, precisa Y".`;
+}
+const S = { STRING: { type: 'STRING' }, INT: { type: 'INTEGER' } };
+
+async function phraseCaption(phrase, page, pattern) {
+  return json(`Crie a legenda de um post de Instagram para a frase abaixo, seguindo a identidade da página.
+${voice(page)}
+${pattern ? 'Estrutura pedida para a legenda: ' + pattern : ''}
+Frase do post: """${phrase.replace(/==/g, '')}"""
+Devolva a legenda (sem hashtags) e de 5 a 12 hashtags em uma linha.`, { type: 'OBJECT', properties: { caption: S.STRING, hashtags: S.STRING }, required: ['caption', 'hashtags'] });
+}
+
+async function ocrPrint(b64, mime, page, extra) {
+  return json(`Leia o texto principal desta imagem (print de post ou frase). Reescreva a ideia com as palavras da página abaixo, mantendo o sentido e o tamanho parecido.
+Marque com ==assim== a parte mais forte (no máximo 1 trecho). ${extra || ''}
+${voice(page)}`, { type: 'OBJECT', properties: { original: S.STRING, phrase: S.STRING }, required: ['phrase'] }, [{ data: b64, mime }]);
+}
+
+const carouselSchema = { type: 'OBJECT', properties: {
+  title: S.STRING, caption: S.STRING, hashtags: S.STRING,
+  slides: { type: 'ARRAY', items: { type: 'OBJECT', properties: { slide_number: S.INT, text: S.STRING, photo_query: S.STRING, layout_role: S.STRING }, required: ['slide_number', 'text'] } },
+}, required: ['title', 'caption', 'hashtags', 'slides'] };
+
+async function carousel(source, num, extra, page) {
+  return json(`Crie um carrossel de Instagram com exatamente ${num} slides sobre: """${source}""".
+Slide 1: gancho forte (até 12 palavras). Slides do meio: uma ideia por slide, até 35 palavras. Último slide: chamada para ação.
+Marque no máximo 1 trecho por slide com ==assim== para destaque. Em cada slide, descreva em photo_query (em inglês) uma fotografia que combine.
+layout_role: "capa", "conteudo" ou "cta". ${extra || ''}
+${voice(page)}`, carouselSchema);
+}
+
+async function slideImage(query, slideText, page) {
+  const d = await call(imageModel(), { contents: [{ role: 'user', parts: [{ text: `Realistic editorial photograph, vertical framing, no text, no letters, no logos. Subject: ${query}. Mood fitting this message: "${String(slideText).replace(/==/g, '').slice(0, 200)}". Niche: ${page?.niche || ''}.` }] }] });
+  const part = d.candidates?.[0]?.content?.parts?.find((p) => p.inlineData || p.inline_data);
+  const inl = part?.inlineData || part?.inline_data;
+  if (!inl) return null;
+  const file = path.join(store.dir(), 'assets', 'img-' + Date.now() + Math.random().toString(36).slice(2, 6) + '.png');
+  fs.writeFileSync(file, Buffer.from(inl.data, 'base64'));
+  return file;
+}
+
+async function test() { const d = await json('Responda {"ok":true}', { type: 'OBJECT', properties: { ok: { type: 'BOOLEAN' } } }); return !!d.ok; }
+
+module.exports = { phraseCaption, ocrPrint, carousel, slideImage, test };

@@ -1,0 +1,22 @@
+// Gera dados fictícios só para conferir as telas no modo de desenvolvimento.
+const fs = require('fs');
+const days = 7, series = [];
+for (let i = days - 1; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); const v = 80 + Math.round(Math.random() * 120); series.push({ d, visitors: v, leads: Math.round(v * .22), sales: Math.round(v * .05), revenue_cents: Math.round(v * .05) * 2790 }); }
+const steps = ['hero','gen','peso','rotina','vida','virada','palavra','imagine','vitoria','hora','compare','decisao','lead','loading','result','offer'];
+let n = 620; const quiz = steps.map((id, i) => { if (i) n = Math.round(n * (0.86 + Math.random() * .12)); return { step: i, id, n }; });
+const names = ['Maria Souza','João Pereira','Ana Lima','Carlos Alves','Juliana Rocha','Pedro Santos','Fernanda Dias'];
+const st = ['paid','paid','paid','abandoned','waiting_payment','refused','paid','late'];
+const recent = Array.from({ length: 14 }, (_, i) => ({ order_id: 'o' + i, at: new Date(Date.now() - i * 37e5).toISOString(), status: st[i % st.length], kind: st[i % st.length] === 'abandoned' ? 'cart' : 'order', recovered: i === 3, name: names[i % 7], email: names[i % 7].toLowerCase().replace(' ', '.') + '@gmail.com', phone: '11 9' + (80000000 + i), amount_cents: 2790, method: i % 2 ? 'pix' : 'credit_card', aff_name: i % 3 ? null : 'Pr. Marcos', src: i % 2 ? 'instagram' : 'direto', checkout_link: 'https://pay.kiwify.com.br/l2lihc7' }));
+const data = { role: 'admin', kpis: { visitors: 912, landing_visitors: 410, quiz_visitors: 620, quiz_started: 548, leads: 201, checkout_clicks: 96, sales: 41, revenue_cents: 41 * 2790, my_commission_cents: 41 * 2390, refunds: 1, pending_payment: 3, abandoned: 7, recovered: 2, live_now: 6 },
+  subs: { active: 118, late: 4, canceled: 9, refunded: 2, new_in_period: 41 }, series, quiz,
+  quiz_answers: [{ q: 'peso', a: 'Sinto que estou longe de Deus', n: 190 }, { q: 'peso', a: 'Começo a ler a Bíblia e paro', n: 160 }, { q: 'peso', a: 'Sinto culpa por não ter constância', n: 120 }, { q: 'hora', a: 'Ao acordar', n: 210 }, { q: 'hora', a: 'Antes de dormir', n: 150 }, { q: 'hora', a: 'No almoço', n: 40 }],
+  devices: { mobile: 820, desktop: 80, tablet: 12 }, os: { Android: 540, iOS: 280, Windows: 70, Mac: 22 }, browsers: { Instagram: 610, Chrome: 200, Safari: 90, Outro: 12 },
+  regions: [{ region: 'SP', n: 280 }, { region: 'MG', n: 140 }, { region: 'RJ', n: 120 }, { region: 'BA', n: 80 }, { region: 'PR', n: 60 }], cities: [{ city: 'São Paulo', region: 'SP', n: 150 }, { city: 'Belo Horizonte', region: 'MG', n: 70 }, { city: 'Rio de Janeiro', region: 'RJ', n: 66 }],
+  sources: [{ src: 'instagram', n: 700 }, { src: 'direto', n: 150 }, { src: 'l.instagram.com', n: 62 }], pages: { landing: 410, quiz: 620, bemvindo: 41, app: 160 }, recent_sales: recent,
+  affiliates: [{ afid: 'marcos01', name: 'Pr. Marcos', visitors: 220, leads: 51, sales: 12, revenue_cents: 12 * 2790 }, { afid: 'bia', name: 'Bia Fé', visitors: 140, leads: 30, sales: 7, revenue_cents: 7 * 2790 }],
+  app: { opens: 160, installed: 88, push_active: 97 } };
+const leads = names.map((nm, i) => ({ at: new Date(Date.now() - i * 5e6).toISOString(), name: nm, email: nm.toLowerCase().replace(' ', '.') + '@gmail.com', afid: null, last_step: 15 - i, clicked_checkout: i % 2 === 0, bought: i % 3 === 0 }));
+const me = { user_id: 'demo', email: 'adm@deuseusigo.com', name: 'Luiz Felipe', role: process.argv[3] || 'admin', status: 'approved', afid: 'luiz', kiwify_email: 'adm@deuseusigo.com' };
+const affList = [{ user_id: 'a1', email: 'marcos@x.com', name: 'Pr. Marcos', phone: '11 98888-0000', instagram: '@prmarcos', afid: 'marcos01', kiwify_email: 'marcos@x.com', role: 'affiliate', status: 'approved' }, { user_id: 'a2', email: 'novo@x.com', name: 'Camila', phone: '21 97777-1111', instagram: '@camila', afid: 'camila7', kiwify_email: 'novo@x.com', role: 'affiliate', status: 'pending' }];
+const health = { checked_at: new Date().toISOString(), pings: { site: { ok: true, status: 200, ms: 182 }, quiz: { ok: true, status: 200, ms: 140 }, app: { ok: true, status: 200, ms: 151 } }, db: { db_size: '11 MB', rows: { track_events: 5321, sales: 64, subscribers: 118, push_subs: 97, kiwify_events: 210 }, last_webhook: new Date().toISOString(), last_event: new Date().toISOString(), cron: [{ job: 'lembretes-push', status: 'succeeded', start: new Date().toISOString() }] }, vercel: null };
+fs.writeFileSync(process.argv[2], JSON.stringify({ me, data, leads, affList, health, view: process.argv[4] || 'dashboard' }));
