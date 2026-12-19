@@ -17,7 +17,7 @@ exports.default = async (ctx) => {
   if (vi) {
     const v = ctx.packager.appInfo.version.split('.').map(Number);
     vi.setFileVersion(v[0], v[1], v[2], 0, 1033); vi.setProductVersion(v[0], v[1], v[2], 0, 1033);
-    vi.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Central Deus eu Sigo', FileDescription: 'Central Deus eu Sigo', CompanyName: 'Deus eu Sigo', InternalName: 'Central Deus eu Sigo', OriginalFilename: path.basename(exe) });
+    vi.setStringValues({ lang: 1033, codepage: 1200 }, { ProductName: 'Central App Devocional', FileDescription: 'Central App Devocional', CompanyName: 'App Devocional', InternalName: 'Central App Devocional', OriginalFilename: path.basename(exe) });
     vi.outputToResourceEntries(res.entries);
   }
   res.outputResource(pe);

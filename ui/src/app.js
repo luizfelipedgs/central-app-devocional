@@ -38,7 +38,7 @@ try { const a = new Audio('abertura.mp3'); a.volume = 0.8; setTimeout(() => a.pl
 /* ---------- autenticação ---------- */
 function authView(mode) {
   const signup = mode === 'signup';
-  return `<div class="auth"><div class="art"><div style="width:70px">${LOGO()}</div><div class="eyebrow">Central Deus eu Sigo</div><h1>MÉTRICAS E CONTEÚDO PARA VENDER MAIS.</h1>
+  return `<div class="auth"><div class="art"><div style="width:70px">${LOGO()}</div><div class="eyebrow">Central App Devocional</div><h1>MÉTRICAS E CONTEÚDO PARA VENDER MAIS.</h1>
   <p class="muted" style="font-size:16px;max-width:460px">Acompanhe acessos, quiz e vendas em tempo real e crie frases e carrosséis prontos para postar.</p></div>
   <div class="form"><div><h2 class="title" style="font-size:34px">${signup ? 'Quero ser afiliado' : 'Entrar'}</h2><p class="muted" style="margin:6px 0 10px">${signup ? 'Seu cadastro passa por aprovação da equipe.' : 'Use o e-mail e a senha do seu cadastro.'}</p>
   ${signup ? `<label class="f">Nome completo</label><input class="in" id="a_name"><label class="f">WhatsApp</label><input class="in" id="a_phone" placeholder="(11) 99999-9999"><label class="f">Instagram</label><input class="in" id="a_ig" placeholder="@seuperfil">` : ''}
@@ -52,7 +52,7 @@ function authView(mode) {
 function pendingView() {
   const b = S.me?.status === 'blocked';
   return `<div class="auth"><div class="art"><div style="width:70px">${LOGO()}</div><h1>${b ? 'ACESSO BLOQUEADO.' : 'CADASTRO RECEBIDO!'}</h1></div><div class="form"><div>
-  <p style="font-size:16px">${b ? 'Seu acesso à Central foi bloqueado. Fale com a equipe do Deus eu Sigo.' : `Olá, ${esc(S.me?.name || '')}! Seu cadastro está em análise. Assim que for aprovado, a Central abre automaticamente aqui.`}</p>
+  <p style="font-size:16px">${b ? 'Seu acesso à Central foi bloqueado. Fale com a equipe do App Devocional.' : `Olá, ${esc(S.me?.name || '')}! Seu cadastro está em análise. Assim que for aprovado, a Central abre automaticamente aqui.`}</p>
   <div class="row" style="margin-top:20px"><button class="btn" data-a="recheck">${I('refresh')}Verificar agora</button><button class="btn ghost" data-a="logout">${I('logout')}Sair</button></div></div></div></div>`;
 }
 async function loadMe() {
@@ -68,7 +68,7 @@ function shell(content) {
   const nav = NAV.filter((n) => !n.adm || isAdmin()).map((n) => n.sec ? `<div class="nav-sec ${n.adm ? 'adm' : ''}">${n.sec}${n.pro ? '<span class="pro">PRO</span>' : ''}</div>` : `<a class="${S.view === n.k ? 'on' : ''}" data-a="go" data-v="${n.k}">${I(n.i)}${n.l}${n.badge ? `<span class="badge">${n.badge}</span>` : ''}</a>`).join('');
   const nm = S.me?.name || S.me?.email || '';
   return `${update ? `<div class="update-bar">${update.state === 'ready' ? `Nova versão ${esc(update.version || '')} pronta. <button class="btn gold sm" data-a="installupd">Reiniciar e atualizar</button>` : update.state === 'manual' ? `Nova versão ${esc(update.version || '')} disponível. <button class="btn gold sm" data-a="installupd">Baixar</button>` : `Baixando atualização ${update.percent ? update.percent + '%' : ''}…`}</div>` : ''}
-  <div class="shell" style="${update ? 'height:calc(100vh - 44px)' : ''}"><aside class="side"><div class="brand">${LOGO()}<div><b>DEUS EU SIGO</b><span>CENTRAL</span></div></div><nav class="nav">${nav}</nav>
+  <div class="shell" style="${update ? 'height:calc(100vh - 44px)' : ''}"><aside class="side"><div class="brand">${LOGO()}<div><b>APP DEVOCIONAL</b><span>CENTRAL</span></div></div><nav class="nav">${nav}</nav>
   <div class="side-foot"><span>Status da Central</span><span><span class="dot live"></span>${navigator.onLine ? 'online' : 'offline'}</span></div></aside>
   <main class="main" id="main"><div class="topbar"><div class="left"><h2 class="title" style="font-size:26px">${TITLES[S.view]}</h2></div>
    ${METRIC_VIEWS.has(S.view) ? M.filters() : ''}

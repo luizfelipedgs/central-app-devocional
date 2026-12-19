@@ -1,4 +1,4 @@
-// Central Deus eu Sigo: janela principal, atualizações automáticas e ponte com o estúdio local.
+// Central App Devocional: janela principal, atualizações automáticas e ponte com o estúdio local.
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, safeStorage } = require('electron');
 const path = require('path'), fs = require('fs');
 const store = require('./store');
@@ -7,7 +7,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 // Qualquer erro na abertura aparece numa janela, em vez de o programa fechar em silêncio.
 function fatal(e) {
   try { fs.appendFileSync(path.join(app.getPath('userData'), 'erros.log'), new Date().toISOString() + ' ' + (e?.stack || e) + '\n'); } catch {}
-  try { dialog.showErrorBox('Central Deus eu Sigo', 'Não foi possível abrir o programa.\n\n' + (e?.message || e)); } catch {}
+  try { dialog.showErrorBox('Central App Devocional', 'Não foi possível abrir o programa.\n\n' + (e?.message || e)); } catch {}
 }
 process.on('uncaughtException', fatal);
 let win = null;
@@ -15,7 +15,7 @@ let win = null;
 function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1100, minHeight: 700, show: false, backgroundColor: '#FFFFFF',
-    title: 'Central Deus eu Sigo', icon: path.join(__dirname, '..', 'build', 'icon.png'), autoHideMenuBar: true,
+    title: 'Central App Devocional', icon: path.join(__dirname, '..', 'build', 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, webSecurity: true },
   });
   Menu.setApplicationMenu(process.platform === 'darwin' ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]) : null);
@@ -42,7 +42,7 @@ function setupUpdater() {
   au.on('error', () => {});
   const check = () => au.checkForUpdates().catch(() => {});
   setTimeout(check, 4000); setInterval(check, 30 * 60e3);
-  handlers.updateInstall = () => manual ? shell.openExternal('https://github.com/luizfelipedgs/deuseusigo-central/releases/latest') : au.quitAndInstall(false, true);
+  handlers.updateInstall = () => manual ? shell.openExternal('https://github.com/luizfelipedgs/central-app-devocional/releases/latest') : au.quitAndInstall(false, true);
 }
 
 /* ---------- Ponte com a interface ---------- */

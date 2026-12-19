@@ -91,7 +91,7 @@ async function handle(u) {
     const tok = text.split(/\s+/)[1];
     if (tok && tok === store.getSetting('telegram_pair_token', '')) {
       store.setSetting('telegram_chat_id', c); store.setSetting('telegram_chat_label', [m.chat.first_name, m.chat.last_name].filter(Boolean).join(' ') || m.chat.username || String(c));
-      await tg('sendMessage', { chat_id: c, text: '✅ Central Deus eu Sigo conectada!\n\nEnvie uma frase ou um print e eu devolvo o card pronto. Use /menu para ver os comandos.' }); onEvent('telegram');
+      await tg('sendMessage', { chat_id: c, text: '✅ Central App Devocional conectada!\n\nEnvie uma frase ou um print e eu devolvo o card pronto. Use /menu para ver os comandos.' }); onEvent('telegram');
     } else if (String(c) !== String(chat())) await tg('sendMessage', { chat_id: c, text: 'Use o link de pareamento que aparece no programa.' });
     return;
   }

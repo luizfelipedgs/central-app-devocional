@@ -15,11 +15,11 @@ const limit = (n) => { let a = 0; const q = []; const next = () => { if (a >= n 
 const gate = limit(4);
 
 /* ---------- Identidade Visual ---------- */
-const DEFAULT_PAGE = { name: 'Deus eu Sigo', handle: '@deuseusigo', niche: 'Devocional cristão, constância com Deus', language: 'pt',
+const DEFAULT_PAGE = { name: 'App Devocional', handle: '@deuseusigo', niche: 'Devocional cristão, constância com Deus', language: 'pt',
   target_audience: 'Cristãos que querem ter um momento diário com Deus e não conseguem manter a constância',
   tone: 'Acolhedor, bíblico, direto e esperançoso. Frases curtas. Sem julgamento.',
-  sample_caption: 'Dez minutos com Deus mudam o tom do seu dia inteiro. Comece hoje pelo app Deus eu Sigo: um versículo, uma oração e um passo simples por dia.',
-  default_cta: 'Comente AMÉM e receba o link do app Deus eu Sigo.', caption_pattern: 'Gancho em 1 linha. 2 a 3 frases de desenvolvimento. CTA.', forbidden_words: '', logo_path: '' };
+  sample_caption: 'Dez minutos com Deus mudam o tom do seu dia inteiro. Comece hoje pelo App Devocional: um versículo, uma oração e um passo simples por dia.',
+  default_cta: 'Comente AMÉM e receba o link do App Devocional.', caption_pattern: 'Gancho em 1 linha. 2 a 3 frases de desenvolvimento. CTA.', forbidden_words: '', logo_path: '' };
 
 function listPages() { return db().pages; }
 function savePage(p) {

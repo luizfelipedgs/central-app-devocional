@@ -1,4 +1,4 @@
-# Central Deus eu Sigo
+# Central App Devocional
 
 Programa de computador (Windows e Mac) com duas partes:
 
