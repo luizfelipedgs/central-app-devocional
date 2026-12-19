@@ -13,5 +13,5 @@ npm start
 
 ## Publicar uma versão nova
 1. Aumente `version` no `package.json` (ex.: 1.0.1).
-2. `git commit -am "v1.0.1" && git tag v1.0.1 && git push --follow-tags`
+2. `git commit -am "v1.0.1" && git push`
 3. O GitHub Actions gera os instaladores do Windows e do Mac e publica na aba Releases. Os programas instalados se atualizam sozinhos.

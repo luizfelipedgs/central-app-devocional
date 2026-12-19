@@ -1,7 +1,9 @@
 name: Publicar versão
+# Publica sempre que o package.json muda na main (normalmente, quando a versão sobe).
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['package.json']
   workflow_dispatch:
 permissions:
   contents: write
