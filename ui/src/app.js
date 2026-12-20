@@ -151,7 +151,7 @@ const ACT = {
   async login() {
     const email = $('#a_email').value.trim(), password = $('#a_pass').value;
     const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) { $('#a_err').textContent = error.message.includes('confirmed') ? 'Confirme seu e-mail pelo link que enviamos e tente de novo.' : 'E-mail ou senha incorretos.'; return; }
+    if (error) { $('#a_err').textContent = error.message.includes('confirmed') ? 'Seu e-mail ainda não foi confirmado. Abra o e-mail de confirmação que enviamos (veja também o spam) e tente de novo.' : 'E-mail ou senha incorretos.'; return; }
     await boot();
   },
   async signup() {
@@ -159,8 +159,9 @@ const ACT = {
     const email = v('#a_email'), password = $('#a_pass').value;
     if (!v('#a_name') || !email || password.length < 8) { $('#a_err').textContent = 'Preencha nome, e-mail e uma senha de pelo menos 8 caracteres.'; return; }
     const { data, error } = await sb.auth.signUp({ email, password, options: { data: { name: v('#a_name'), phone: v('#a_phone'), instagram: v('#a_ig'), kiwify_email: v('#a_kw') || email, afid: v('#a_afid') } } });
-    if (error) { $('#a_err').textContent = error.message.includes('registered') ? 'Esse e-mail já tem cadastro. Entre com ele.' : error.message; return; }
-    if (!data.session) { authMode = 'login'; render(); toast('Cadastro enviado! Confirme seu e-mail pelo link que enviamos e depois entre.'); return; }
+    if (error) { $('#a_err').textContent = /registered|Database error|already/i.test(error.message) ? 'Esse e-mail já tem cadastro. Clique em "Entrar" e use a mesma senha. Se não lembrar, use "Esqueci minha senha".' : /rate|seconds/i.test(error.message) ? 'Muitas tentativas seguidas. Aguarde um minuto e tente de novo.' : error.message; return; }
+    if (data.user && Array.isArray(data.user.identities) && !data.user.identities.length) { $('#a_err').textContent = 'Esse e-mail já tem cadastro. Clique em "Entrar" e use a mesma senha.'; return; }
+    if (!data.session) { authMode = 'login'; render(); $('#a_err').textContent = ''; toast('Cadastro enviado! Abra o e-mail de confirmação que enviamos (veja também o spam) e depois entre.'); return; }
     await boot();
   },
   async forgot() { const email = $('#a_email').value.trim(); if (!email) { $('#a_err').textContent = 'Escreva seu e-mail acima.'; return; } await sb.auth.resetPasswordForEmail(email); toast('Enviamos um link para trocar a senha.'); },
