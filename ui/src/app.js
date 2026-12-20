@@ -1,15 +1,18 @@
 import { S, sb, C, isAdmin, esc, $, $$, I, LOGO, toast, busy, call, copy } from './core.js';
 import * as M from './metrics.js';
+import { intro, viewGuia, guidePending } from './guide.js';
 import { ST, loadStudio, viewIdentidade, viewFrases, viewCarrosseis, viewPastas, studioActions, onFormInput, rerender, closeModal } from './studio.js';
 
 const root = $('#root');
 const NAV = [
+  { k: 'guia', l: 'Comece aqui', i: 'check', guide: true },
   { sec: 'MÉTRICAS' },
   { k: 'dashboard', l: 'Dashboard', i: 'grid' },
+  { k: 'origens', l: 'Origens do tráfego', i: 'globe' },
   { k: 'funil', l: 'Funil e Quiz', i: 'funnel' },
   { k: 'vendas', l: 'Vendas', i: 'cart' },
   { k: 'recuperacao', l: 'Recuperação', i: 'refresh' },
-  { k: 'publico', l: 'Público e Localização', i: 'globe' },
+  { k: 'publico', l: 'Público e Localização', i: 'users' },
   { k: 'links', l: 'Meus links', i: 'link' },
   { k: 'kiwify', l: 'Minha Kiwify', i: 'k' },
   { sec: 'ESTÚDIO', pro: true },
@@ -24,8 +27,8 @@ const NAV = [
   { sec: 'CONTA' },
   { k: 'config', l: 'Configurações', i: 'gear' },
 ];
-const TITLES = { dashboard: 'Dashboard', funil: 'Funil e Quiz', vendas: 'Vendas', recuperacao: 'Recuperação de vendas', publico: 'Público e Localização', links: 'Meus links', kiwify: 'Minha Kiwify', identidade: 'Identidade Visual', frases: 'Criar Frases', carrosseis: 'Criar Carrosséis', pastas: 'Pastas e Telegram', assinantes: 'Assinantes e App', afiliados: 'Afiliados', servidor: 'Servidor', config: 'Configurações' };
-const METRIC_VIEWS = new Set(['dashboard', 'funil', 'vendas', 'recuperacao', 'publico', 'assinantes', 'afiliados']);
+const TITLES = { guia: 'Comece aqui', origens: 'Origens do tráfego', dashboard: 'Dashboard', funil: 'Funil e Quiz', vendas: 'Vendas', recuperacao: 'Recuperação de vendas', publico: 'Público e Localização', links: 'Meus links', kiwify: 'Minha Kiwify', identidade: 'Identidade Visual', frases: 'Criar Frases', carrosseis: 'Criar Carrosséis', pastas: 'Pastas e Telegram', assinantes: 'Assinantes e App', afiliados: 'Afiliados', servidor: 'Servidor', config: 'Configurações' };
+const METRIC_VIEWS = new Set(['origens', 'dashboard', 'funil', 'vendas', 'recuperacao', 'publico', 'assinantes', 'afiliados']);
 const KW = { connected: false, sales: null, error: null };
 let update = null;
 
@@ -65,16 +68,16 @@ async function loadMe() {
 
 /* ---------- estrutura ---------- */
 function shell(content) {
-  const nav = NAV.filter((n) => !n.adm || isAdmin()).map((n) => n.sec ? `<div class="nav-sec ${n.adm ? 'adm' : ''}">${n.sec}${n.pro ? '<span class="pro">PRO</span>' : ''}</div>` : `<a class="${S.view === n.k ? 'on' : ''}" data-a="go" data-v="${n.k}">${I(n.i)}${n.l}${n.badge ? `<span class="badge">${n.badge}</span>` : ''}</a>`).join('');
+  const nav = NAV.filter((n) => !n.adm || isAdmin()).map((n) => n.sec ? `<div class="nav-sec ${n.adm ? 'adm' : ''}">${n.sec}${n.pro ? '<span class="pro">PRO</span>' : ''}</div>` : `<a class="${S.view === n.k ? 'on' : ''} ${n.guide ? 'guide' : ''}" data-a="go" data-v="${n.k}">${I(n.i)}${n.l}${n.guide ? (ST.loaded && guidePending() ? `<span class="badge">${guidePending()}</span>` : '') : n.badge ? `<span class="badge">${n.badge}</span>` : ''}</a>`).join('');
   const nm = S.me?.name || S.me?.email || '';
   return `${update ? `<div class="update-bar">${update.state === 'ready' ? `Nova versão ${esc(update.version || '')} pronta. <button class="btn gold sm" data-a="installupd">Reiniciar e atualizar</button>` : update.state === 'manual' ? `Nova versão ${esc(update.version || '')} disponível. <button class="btn gold sm" data-a="installupd">Baixar</button>` : `Baixando atualização ${update.percent ? update.percent + '%' : ''}…`}</div>` : ''}
   <div class="shell" style="${update ? 'height:calc(100vh - 44px)' : ''}"><aside class="side"><div class="brand">${LOGO()}<div><b>APP DEVOCIONAL</b><span>CENTRAL</span></div></div><nav class="nav">${nav}</nav>
   <div class="side-foot"><span>Status da Central</span><span><span class="dot live"></span>${navigator.onLine ? 'online' : 'offline'}</span></div></aside>
   <main class="main" id="main"><div class="topbar"><div class="left"><h2 class="title" style="font-size:26px">${TITLES[S.view]}</h2></div>
-   ${METRIC_VIEWS.has(S.view) ? M.filters() : ''}
    <div class="chip-user" data-a="go" data-v="config"><div class="avatar">${esc((nm[0] || '?').toUpperCase())}</div><div><b>${esc(nm.split(' ')[0])}</b><span class="role">${isAdmin() ? 'ADM' : 'AFILIADO'}</span><small>● ${isAdmin() ? 'Acesso total' : 'Acesso de afiliado'}</small></div></div>
-   ${METRIC_VIEWS.has(S.view) || S.view === 'servidor' ? `<button class="icon-btn" title="Atualizar" data-a="refresh">${I('refresh')}</button>` : ''}</div>
-  <div class="page">${content}</div></main></div>`;
+   ${METRIC_VIEWS.has(S.view) || S.view === 'servidor' ? `<button class="icon-btn" title="Atualizar agora" data-a="refresh">${I('refresh')}</button>` : ''}</div>
+  ${METRIC_VIEWS.has(S.view) ? `<div class="filters-row">${M.filters()}</div>` : ''}
+  <div class="page">${intro(S.view)}${content}</div></main></div>`;
 }
 function configView() {
   const st = ST.settings || {};
@@ -94,7 +97,7 @@ function configView() {
 }
 
 const VIEWS = {
-  dashboard: M.viewDashboard, funil: M.viewFunil, vendas: M.viewVendas, recuperacao: M.viewRecuperacao, publico: M.viewPublico,
+  guia: viewGuia, origens: M.viewOrigens, dashboard: M.viewDashboard, funil: M.viewFunil, vendas: M.viewVendas, recuperacao: M.viewRecuperacao, publico: M.viewPublico,
   assinantes: M.viewAssinantes, afiliados: M.viewAfiliados, servidor: M.viewServidor, links: M.viewLinks, kiwify: () => M.viewKiwify(KW),
   identidade: viewIdentidade, frases: viewFrases, carrosseis: viewCarrosseis, pastas: viewPastas, config: configView,
 };
@@ -118,7 +121,8 @@ async function go(v) {
   try {
     if (METRIC_VIEWS.has(v) || v === 'links') { if (v === 'afiliados') await M.loadAffList(); await M.loadMetrics(true); }
     if (v === 'servidor') { S.health = null; render(); await M.loadHealth(); }
-    if (['identidade', 'frases', 'carrosseis', 'pastas', 'config'].includes(v)) { await loadStudio(); if (v === 'pastas' || v === 'config') { ST.tg = await call('tgStatus'); ST.settings = await call('settingsGet'); } }
+    if (['guia', 'identidade', 'frases', 'carrosseis', 'pastas', 'config'].includes(v)) { await loadStudio(); if (['pastas', 'config', 'guia'].includes(v)) { ST.tg = await call('tgStatus'); ST.settings = await call('settingsGet'); } }
+    if (v === 'guia') localStorage.setItem('guia_visto', '1');
     if (v === 'kiwify') { ST.settings = await call('settingsGet'); KW.connected = ST.settings.kiwify; if (KW.connected && !KW.sales) await loadKw(); }
   } catch (e) { toast(e.message, true); }
   if (S.view === v) render();
@@ -178,6 +182,8 @@ const ACT = {
   async testgemini() { await busy('Testando o Gemini…', () => call('geminiTest')); toast('Gemini respondeu. Tudo certo!'); },
   showdata: () => call('showItem', S.info.dataDir + '/estudio.json'),
   installupd: () => call('updateInstall'),
+  utmpreset: (v) => { const [a, b] = v.split('|'); M.UTM.src = a; M.UTM.medium = b; render(); },
+  utmcopy: () => { localStorage.setItem('utm_usado', '1'); copy(M.utmLink()); },
 };
 
 document.addEventListener('click', async (e) => {
@@ -190,10 +196,11 @@ document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.dataset.a === 'affilter') { S.afFilter = el.value; await M.loadMetrics(true); render(); }
   else if (el.dataset.a === 'cfrom' || el.dataset.a === 'cto') { S.custom = S.custom || {}; S.custom[el.dataset.a === 'cfrom' ? 'from' : 'to'] = el.value; if (S.custom.from && S.custom.to) { await M.loadMetrics(true); render(); } }
+  else if (el.dataset.a === 'utmset') { M.UTM[el.dataset.k] = el.value; const o = $('#utm_out'); if (o) o.textContent = M.utmLink(); }
   else if (el.dataset.a === 'bmove') { try { await studioActions.bmove(el.value); } catch (err) { toast(err.message, true); } }
   else if (el.dataset.o && (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'color')) onFormInput(e);
 });
-document.addEventListener('input', (e) => { const el = e.target; if (el.dataset.o && el.tagName !== 'SELECT' && el.type !== 'checkbox') onFormInput(e); });
+document.addEventListener('input', (e) => { const el = e.target; if (el.dataset.a === 'utmset') { M.UTM[el.dataset.k] = el.value; const o = $('#utm_out'); if (o) o.textContent = M.utmLink(); return; } if (el.dataset.o && el.tagName !== 'SELECT' && el.type !== 'checkbox') onFormInput(e); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'a_pass') ACT[authMode === 'signup' ? 'signup' : 'login'](); if (e.key === 'Escape') closeModal(); });
 
 window.central.on('update', (u) => { update = u; render(); });
@@ -201,10 +208,12 @@ window.central.on('studio-changed', async () => { if (!ST.loaded) return; ST.pro
 
 /* ---------- início ---------- */
 async function boot() {
-  if (S.info.demo) { const d = S.info.demo; S.user = { id: 'demo' }; S.me = d.me; S.data = d.data; S.leads = d.leads; S.affList = d.affList || []; S.health = d.health; S.view = d.view || 'dashboard'; S.demo = true; await go(S.view); return; }
+  if (S.info.demo) { const d = S.info.demo; S.user = { id: 'demo' }; S.me = d.me; S.data = d.data; S.leads = d.leads; S.origins = d.origins; S.affList = d.affList || []; S.health = d.health; S.view = d.view || 'dashboard'; S.demo = true; await go(S.view); return; }
   await loadMe();
   if (S.me?.status === 'approved') {
     if (isAdmin()) await M.loadAffList();
+    await loadStudio().catch(() => {}); ST.settings = await call('settingsGet').catch(() => null); ST.tg = await call('tgStatus').catch(() => null);
+    if (!localStorage.getItem('guia_visto')) S.view = 'guia';
     await go(S.view);
     startLive();
   } else render();

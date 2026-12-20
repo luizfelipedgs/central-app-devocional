@@ -1,14 +1,14 @@
-// No build do Windows feito fora do Windows: grava ícone e dados da versão no .exe sem depender do wine.
+// Grava o ícone e os dados da versão no .exe do Windows (resedit, funciona em qualquer sistema).
 const path = require('path'), fs = require('fs');
 exports.default = async (ctx) => {
-  if (ctx.electronPlatformName !== 'win32' || process.platform === 'win32') return;
+  if (ctx.electronPlatformName !== 'win32') return;
   const ResEdit = await import('resedit');
   const R = ResEdit.default || ResEdit;
   const exe = path.join(ctx.appOutDir, ctx.packager.appInfo.productFilename + '.exe');
   const data = fs.readFileSync(exe);
   const pe = R.NtExecutable.from(data, { ignoreCert: true });
   const res = R.NtExecutableResource.from(pe);
-  const icoPath = path.join(ctx.outDir, '.icon-ico', 'icon.ico');
+  const icoPath = path.join(__dirname, '..', 'build', 'icon.ico');
   if (fs.existsSync(icoPath)) {
     const ico = R.Data.IconFile.from(fs.readFileSync(icoPath));
     R.Resource.IconGroupEntry.replaceIconsForResource(res.entries, 1, 1033, ico.icons.map((i) => i.data));

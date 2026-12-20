@@ -1,7 +1,7 @@
 {
   "name": "central-app-devocional",
   "productName": "Central App Devocional",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Métricas e estúdio de posts do App Devocional para ADM e afiliados",
   "main": "main/bundle.js",
   "author": "App Devocional",
@@ -42,6 +42,7 @@
     "files": [
       "main/bundle.js",
       "main/preload.js",
+      "main/icon.png",
       "main/fonts/**",
       "ui/dist/**",
       "package.json"
@@ -63,7 +64,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "artifactName": "Central-App-Devocional-Setup-${version}.${ext}",
       "signAndEditExecutable": true
     },
@@ -72,7 +73,10 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Central App Devocional"
+      "shortcutName": "Central App Devocional",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "mac": {
       "target": [

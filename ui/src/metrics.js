@@ -8,12 +8,10 @@ export async function loadMetrics(force) {
   S.lastLoad = Date.now();
   const { from, to } = periodRange();
   const af = isAdmin() ? S.afFilter || null : null;
-  const [m, l] = await Promise.all([
-    sb.rpc('dash_metrics', { p_from: from.toISOString(), p_to: to.toISOString(), p_afid: af }),
-    sb.rpc('dash_leads', { p_from: from.toISOString(), p_to: to.toISOString(), p_afid: af }),
-  ]);
+  const args = { p_from: from.toISOString(), p_to: to.toISOString(), p_afid: af };
+  const [m, l, o] = await Promise.all([sb.rpc('dash_metrics', args), sb.rpc('dash_leads', args), sb.rpc('dash_origins', args)]);
   if (m.error) throw new Error(m.error.message);
-  S.data = m.data; S.leads = l.data || [];
+  S.data = m.data; S.leads = l.data || []; S.origins = o.data || { sources: [], campaigns: [], referrers: [] };
 }
 export async function loadHealth() {
   if (S.demo) return;
@@ -170,7 +168,7 @@ export function viewPublico() {
    <div class="card"><h3>Estados</h3><p class="sub">Localização aproximada pelo IP</p>${barList((d.regions || []).map((r) => ({ r: UF[r.region] || (r.region === '?' ? 'Não identificado' : r.region), n: r.n })), 'r', tot)}</div>
    <div class="card"><h3>Cidades</h3>${barList((d.cities || []).map((c) => ({ c: c.city === '?' ? 'Não identificada' : `${c.city}${c.region ? ' - ' + c.region : ''}`, n: c.n })), 'c', tot)}</div></div>
   <div class="grid g2">
-   <div class="card"><h3>Origem do tráfego</h3><p class="sub">utm_source ou site de origem</p>${barList(d.sources || [], 'src', tot)}</div>
+   <div class="card"><div class="row between"><h3>Origem do tráfego</h3><button class="btn sm" data-a="go" data-v="origens">Ver detalhado</button></div>${barList(((S.origins || {}).sources || []).filter((x) => x.visitors).map((x) => ({ k: srcLabel(x.src), n: x.visitors })), 'k', tot)}</div>
    <div class="card"><h3>Páginas</h3>${barList(objList(d.pages).map((x) => ({ ...x, k: { landing: 'Landing', quiz: 'Quiz', bemvindo: 'Obrigado (/bemvindo)', app: 'App' }[x.k] || x.k })), 'k')}</div></div>`;
 }
 
@@ -235,10 +233,11 @@ export function viewLinks() {
   const af = S.me?.afid;
   const l = (u) => af ? u + (u.includes('?') ? '&' : '?') + 'afid=' + encodeURIComponent(af) : u;
   const links = [['Landing (leads frios)', l(SITE + '/')], ['Quiz (leads quentes, bio e direct)', l(SITE + '/quiz/')], ['Checkout direto', l(CHECKOUT)]];
+  if (isAdmin() && !af) return `<div class="card"><h3>Links oficiais</h3><p class="sub">Links sem código de afiliado, para as suas páginas.</p>${links.map(([n, u]) => `<label class="f">${n}</label><div class="code"><span>${esc(u)}</span><button class="btn sm" data-a="copy" data-v="${esc(u)}">${I('copy')}Copiar</button></div>`).join('')}</div>${utmBuilder()}`;
   return `<div class="card"><h3>Seus links</h3><p class="sub">Os links oficiais ficam no produto da Kiwify, na sua área de afiliado. Eles já levam o seu código e todas as métricas aparecem aqui.</p>
    <div class="kv" style="margin:16px 0"><span>Seu código</span><b class="mono">${esc(af || 'ainda não definido')}</b><span>E-mail Kiwify</span><b>${esc(S.me?.kiwify_email || '—')}</b></div>
    ${af ? links.map(([n, u]) => `<label class="f">${n}</label><div class="code"><span>${esc(u)}</span><button class="btn sm" data-a="copy" data-v="${esc(u)}">${I('copy')}Copiar</button></div>`).join('') : '<div class="hint">Seu código é definido na aprovação. Ele é o valor que aparece depois de <span class="mono">afid=</span> no seu link de afiliado da Kiwify.</div>'}
-   <div class="hint" style="margin-top:16px">O link do <b>checkout direto</b> registra só as vendas. Para ver acessos e o caminho no quiz, divulgue o link da landing ou do quiz.</div></div>`;
+   <div class="hint" style="margin-top:16px">O link do <b>checkout direto</b> registra só as vendas. Para ver acessos e o caminho no quiz, divulgue o link da landing ou do quiz.</div></div>${utmBuilder()}`;
 }
 
 export function viewKiwify(k) {
@@ -253,4 +252,54 @@ export function viewKiwify(k) {
   ${k.error ? `<div class="hint">${esc(k.error)}</div>` : ''}
   <div class="grid g3"><div class="stat"><div class="l">Pedidos no período</div><div class="v">${num(list.length)}</div></div><div class="stat"><div class="l">Pagos</div><div class="v">${num(paid.length)}</div></div><div class="stat"><div class="l">Valor líquido (pagos)</div><div class="v">${money(paid.reduce((a, s) => a + val(s), 0))}</div></div></div>
   <div class="card"><h3>Pedidos</h3>${list.length ? `<div class="tbl"><table><thead><tr><th>Cliente</th><th>Data</th><th>Produto</th><th>Status</th><th>Pagamento</th><th style="text-align:right">Valor</th></tr></thead><tbody>${list.map((s) => `<tr><td>${esc(s.customer?.name || s.customer?.full_name || '—')}</td><td>${dt(s.created_at)}</td><td>${esc(s.product?.name || '')}</td><td>${esc(s.status)}</td><td>${esc(s.payment_method || '')}</td><td class="mono" style="text-align:right">${money(val(s))}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">Nenhum pedido no período.</div>'}</div>`;
+}
+
+/* ---------- origens do tráfego ---------- */
+export const SRC = {
+  instagram: ['Instagram', '#E1306C', 'IG'], whatsapp: ['WhatsApp', '#25D366', 'WA'], facebook: ['Facebook', '#1877F2', 'FB'], google: ['Google', '#4285F4', 'G'],
+  tiktok: ['TikTok', '#111111', 'TT'], youtube: ['YouTube', '#FF0000', 'YT'], telegram: ['Telegram', '#229ED9', 'TG'], email: ['E-mail', '#8C6420', '@'],
+  direto: ['Direto ou desconhecido', '#6E675D', '→'], kiwify: ['Kiwify', '#00A86B', 'K'], x: ['X (Twitter)', '#000000', 'X'], busca: ['Outros buscadores', '#555555', 'B'],
+};
+export const srcLabel = (k) => (SRC[k] ? SRC[k][0] : k);
+export const srcIcon = (k) => { const s = SRC[k] || [k, '#9b9285', String(k || '?').slice(0, 2).toUpperCase()]; return `<span class="src-ic" style="background:${s[1]}">${esc(s[2])}</span>`; };
+export function viewOrigens() {
+  const o = S.origins || { sources: [], campaigns: [], referrers: [] }; const src = o.sources || [];
+  const tot = src.reduce((a, b) => a + b.visitors, 0); const sales = src.reduce((a, b) => a + b.sales, 0);
+  const top = src[0];
+  const best = src.filter((x) => x.visitors >= 5).map((x) => ({ ...x, cv: x.sales / x.visitors })).sort((a, b) => b.cv - a.cv)[0];
+  return `<div class="grid g4">
+    <div class="stat"><div class="l">Visitantes no período</div><div class="v">${num(tot)}</div></div>
+    <div class="stat"><div class="l">Fontes diferentes</div><div class="v">${num(src.filter((x) => x.visitors).length)}</div></div>
+    <div class="stat"><div class="l">Maior fonte</div><div class="v" style="font-size:20px;font-family:var(--body)">${top ? srcIcon(top.src) + esc(srcLabel(top.src)) : '—'}</div><div class="muted small">${top ? pct(top.visitors, tot) + ' dos acessos' : ''}</div></div>
+    <div class="stat"><div class="l">Fonte que mais converte</div><div class="v" style="font-size:20px;font-family:var(--body)">${best ? srcIcon(best.src) + esc(srcLabel(best.src)) : '—'}</div><div class="muted small">${best ? pct(best.sales, best.visitors) + ' viram venda' : 'aparece com 5+ visitantes'}</div></div></div>
+  <div class="card"><h3>Acessos por fonte</h3><p class="sub">Cada visitante conta uma vez, pela fonte do primeiro acesso no período</p>
+   ${src.length ? barList(src.filter((x) => x.visitors).map((x) => ({ k: srcLabel(x.src), n: x.visitors })), 'k', tot) : '<div class="empty">Sem acessos no período.</div>'}</div>
+  <div class="card"><h3>Caminho completo de cada fonte</h3><p class="sub">Do primeiro acesso até a venda</p>
+   ${src.length ? `<div class="tbl"><table><thead><tr><th>Fonte</th><th>Visitantes</th><th>Landing</th><th>Quiz</th><th>Começaram</th><th>Leads</th><th>Checkout</th><th>Vendas</th><th>Conversão</th><th style="text-align:right">Faturamento</th></tr></thead><tbody>
+   ${src.map((x) => `<tr><td style="white-space:nowrap">${srcIcon(x.src)}<b>${esc(srcLabel(x.src))}</b></td><td class="mono"><b>${num(x.visitors)}</b> <span class="muted small">${pct(x.visitors, tot)}</span></td><td class="mono">${num(x.landing)}</td><td class="mono">${num(x.quiz)}</td><td class="mono">${num(x.started)}</td><td class="mono">${num(x.leads)}</td><td class="mono">${num(x.checkout)}</td><td class="mono"><b>${num(x.sales)}</b></td><td class="mono">${x.visitors ? pct(x.sales, x.visitors) : '—'}</td><td class="mono" style="text-align:right">${money(x.revenue_cents)}</td></tr>`).join('')}
+   <tr><td><b>Total</b></td><td class="mono"><b>${num(tot)}</b></td><td colspan="5"></td><td class="mono"><b>${num(sales)}</b></td><td class="mono">${pct(sales, tot)}</td><td class="mono" style="text-align:right"><b>${money(src.reduce((a, b) => a + b.revenue_cents, 0))}</b></td></tr></tbody></table></div>` : '<div class="empty">Sem acessos no período.</div>'}</div>
+  <div class="grid g2">
+   <div class="card"><h3>Campanhas e posicionamentos (UTM)</h3><p class="sub">Detalha bio, stories, direct, anúncios… quando o link tem UTM</p>
+    ${(o.campaigns || []).length ? `<div class="tbl"><table><thead><tr><th>Fonte</th><th>Meio</th><th>Campanha</th><th>Visitantes</th><th>Leads</th><th>Checkout</th></tr></thead><tbody>${o.campaigns.map((c) => `<tr><td>${esc(srcLabel(c.src))}</td><td>${esc(c.medium)}</td><td>${esc(c.campaign)}</td><td class="mono">${num(c.visitors)}</td><td class="mono">${num(c.leads)}</td><td class="mono">${num(c.checkout)}</td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="hint">Ainda não chegaram acessos com UTM. Use o <b>Gerador de links</b> em <a href="#" data-a="go" data-v="links">Meus links</a> para criar um link para cada lugar (bio, stories, direct, WhatsApp) e ver aqui qual traz mais vendas.</div>`}</div>
+   <div class="card"><h3>Sites de origem</h3><p class="sub">Endereço de onde o visitante clicou</p>${barList((o.referrers || []).map((r) => ({ r: r.ref, n: r.n })), 'r')}</div></div>
+  <div class="hint"><b>Como a fonte é identificada:</b> primeiro pela UTM do link (<span class="mono">utm_source</span>); sem UTM, pelo site de onde a pessoa veio; sem site, pelo navegador interno do Instagram ou do Facebook. O que sobra fica como "Direto ou desconhecido" (link digitado, colado no navegador ou aberto por apps que escondem a origem, como o WhatsApp). As vendas são ligadas à fonte pelo e-mail do quiz ou pela UTM que segue até o checkout.</div>`;
+}
+
+/* ---------- gerador de links com UTM ---------- */
+export const UTM = { base: 'quiz', src: 'instagram', medium: 'bio', campaign: '' };
+const PRESETS = [['instagram', 'bio', 'Bio do Instagram'], ['instagram', 'stories', 'Stories'], ['instagram', 'direct', 'Direct / automação'], ['instagram', 'reels', 'Legenda de Reels'], ['whatsapp', 'status', 'Status do WhatsApp'], ['whatsapp', 'grupo', 'Grupo de WhatsApp'], ['tiktok', 'bio', 'Bio do TikTok'], ['youtube', 'descricao', 'Descrição do YouTube'], ['facebook', 'anuncio', 'Anúncio Meta']];
+export function utmLink() {
+  const af = S.me?.afid;
+  const base = { landing: SITE + '/', quiz: SITE + '/quiz/', checkout: CHECKOUT }[UTM.base];
+  const q = new URLSearchParams(); if (af) q.set('afid', af);
+  if (UTM.src) q.set('utm_source', UTM.src.trim().toLowerCase()); if (UTM.medium) q.set('utm_medium', UTM.medium.trim().toLowerCase()); if (UTM.campaign) q.set('utm_campaign', UTM.campaign.trim().toLowerCase().replace(/\s+/g, '-'));
+  return base + '?' + q.toString();
+}
+export function utmBuilder() {
+  return `<div class="card"><h3>Gerador de links com UTM</h3><p class="sub">Crie um link diferente para cada lugar onde você divulga. Na tela Origens você vê quantos acessos, leads e vendas vieram de cada um.</p>
+   <label class="f">Atalhos</label><div class="row wrap">${PRESETS.map(([s, m, l]) => `<button class="btn sm ${UTM.src === s && UTM.medium === m ? 'gold' : ''}" data-a="utmpreset" data-v="${s}|${m}">${esc(l)}</button>`).join('')}</div>
+   <div class="grid g4" style="gap:12px"><div><label class="f">Página</label><select class="in" data-a="utmset" data-k="base"><option value="quiz" ${UTM.base === 'quiz' ? 'selected' : ''}>Quiz (leads quentes)</option><option value="landing" ${UTM.base === 'landing' ? 'selected' : ''}>Landing (leads frios)</option><option value="checkout" ${UTM.base === 'checkout' ? 'selected' : ''}>Checkout direto</option></select></div>
+   <div><label class="f">Fonte (utm_source)</label><input class="in" data-a="utmset" data-k="src" value="${esc(UTM.src)}"></div><div><label class="f">Meio (utm_medium)</label><input class="in" data-a="utmset" data-k="medium" value="${esc(UTM.medium)}"></div><div><label class="f">Campanha (opcional)</label><input class="in" data-a="utmset" data-k="campaign" value="${esc(UTM.campaign)}" placeholder="ex.: natal"></div></div>
+   <label class="f">Seu link</label><div class="code"><span id="utm_out">${esc(utmLink())}</span><button class="btn sm gold" data-a="utmcopy">${I('copy')}Copiar</button></div></div>`;
 }
