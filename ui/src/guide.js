@@ -3,11 +3,11 @@ import { ST } from './studio.js';
 
 /* textos de apoio no topo de cada tela */
 export const INTRO = {
-  dashboard: ['grid', 'Visão geral do período', 'Visitantes, leads, vendas e recuperação em um só lugar. Os números se atualizam sozinhos quando alguém acessa o site ou compra.'],
+  dashboard: ['grid', 'Visão geral do período', 'Visitantes, leads e vendas do período em um só lugar. Os números se atualizam sozinhos quando alguém acessa o site ou compra.'],
   origens: ['globe', 'De onde vêm os acessos', 'Quantos visitantes, leads e vendas vieram de cada fonte: Instagram, WhatsApp, Google, e-mail, direto e outras.', ['A fonte é o primeiro acesso da pessoa no período.', 'Para separar bio, stories, direct e grupos, use links com UTM (Meus links → Gerador de links).', 'Conversão = vendas ÷ visitantes daquela fonte.']],
   funil: ['funnel', 'Funil e Quiz', 'Mostra até onde cada pessoa chegou no quiz e onde mais gente desiste.', ['"Maior perda" indica a tela que mais precisa de ajuste.', 'As respostas mostram o que o público sente; use isso nas legendas.', 'A tabela de leads mostra quem deixou e-mail e se comprou.']],
   vendas: ['cart', 'Vendas', 'Pedidos recebidos da Kiwify, com status, forma de pagamento e origem.'],
-  recuperacao: ['refresh', 'Recuperação de vendas', 'Pessoas que quase compraram: carrinho abandonado, Pix gerado e não pago, cartão recusado e assinatura atrasada.', ['Quem compra depois aparece como "Recuperada" automaticamente.', 'O ADM vê os contatos completos e chama no WhatsApp com um clique.', 'Para o afiliado, os contatos aparecem mascarados (LGPD).']],
+  recuperacao: ['refresh', 'Recuperação de vendas', 'Pessoas que quase compraram: carrinho abandonado, Pix gerado e não pago, cartão recusado e assinatura atrasada.', ['Quem compra depois aparece como "Recuperada" automaticamente.', 'Chame no WhatsApp ou copie o e-mail com um clique.']],
   publico: ['globe', 'Público e localização', 'Aparelho, sistema, navegador, estados e cidades de quem acessou.'],
   links: ['link', 'Seus links de divulgação', 'Copie os links e crie uma versão com UTM para cada lugar onde você divulga.'],
   kiwify: ['k', 'Minha conta Kiwify', 'Vendas direto da API da sua conta Kiwify. Opcional: as vendas com o seu código já aparecem nas outras telas.'],

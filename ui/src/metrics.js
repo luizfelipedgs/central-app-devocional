@@ -81,7 +81,7 @@ export function viewDashboard() {
         <div class="kpi"><div class="l">${isAdmin() && !S.afFilter ? 'Faturamento' : 'Vendas geradas'}</div><div class="v">${money(k.revenue_cents)}</div><div class="d">${isAdmin() && !S.afFilter ? 'comissão líquida ' + money(k.my_commission_cents) : 'sua comissão ' + money(k.my_commission_cents)}</div></div>
       </div>
     </div>
-    <div class="card">
+    ${isAdmin() ? `    <div class="card">
       <div class="row between"><div class="eyebrow">${I('clock').replace('<svg', '<svg style="width:15px;vertical-align:-3px;margin-right:6px"')}Recuperação</div><span class="pill">${S.period === 'hoje' ? 'HOJE' : 'PERÍODO'}</span></div>
       <div class="grid g2" style="margin-top:16px;gap:12px">
         <div class="stat"><div class="l">Carrinhos abandonados</div><div class="v">${num(k.abandoned)}</div></div>
@@ -90,7 +90,14 @@ export function viewDashboard() {
         <div class="stat"><div class="l">Reembolsos</div><div class="v" style="color:var(--bad)">${num(k.refunds)}</div></div>
       </div>
       <button class="btn gold" style="width:100%;margin-top:14px" data-a="go" data-v="recuperacao">${I('cart')}Abrir recuperação de vendas</button>
-    </div>
+    </div>` : `<div class="card"><div class="eyebrow">Sua conversão</div>
+      <div class="grid g2" style="margin-top:16px;gap:12px">
+        <div class="stat"><div class="l">Quiz → lead</div><div class="v">${pct(k.leads, k.quiz_visitors)}</div></div>
+        <div class="stat"><div class="l">Lead → checkout</div><div class="v">${pct(k.checkout_clicks, k.leads)}</div></div>
+        <div class="stat"><div class="l">Checkout → venda</div><div class="v">${pct(k.sales, k.checkout_clicks)}</div></div>
+        <div class="stat"><div class="l">Visitante → venda</div><div class="v" style="color:var(--ok)">${pct(k.sales, k.visitors)}</div></div>
+      </div>
+      <button class="btn gold" style="width:100%;margin-top:14px" data-a="go" data-v="origens">${I('globe')}Ver de onde vêm seus acessos</button></div>`}
   </div>
   <div class="card"><div class="row between"><div><h3>Visitas, leads e vendas</h3><p class="sub">Atualização em tempo real</p></div>${legend(ser)}</div>${lineChart(d?.series || [], ser)}</div>
   <div class="grid g2">

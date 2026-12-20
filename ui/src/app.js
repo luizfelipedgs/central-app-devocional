@@ -11,7 +11,7 @@ const NAV = [
   { k: 'origens', l: 'Origens do tráfego', i: 'globe' },
   { k: 'funil', l: 'Funil e Quiz', i: 'funnel' },
   { k: 'vendas', l: 'Vendas', i: 'cart' },
-  { k: 'recuperacao', l: 'Recuperação', i: 'refresh' },
+  { k: 'recuperacao', l: 'Recuperação', i: 'refresh', adm: true },
   { k: 'publico', l: 'Público e Localização', i: 'users' },
   { k: 'links', l: 'Meus links', i: 'link' },
   { k: 'kiwify', l: 'Minha Kiwify', i: 'k' },
