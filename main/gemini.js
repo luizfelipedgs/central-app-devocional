@@ -46,13 +46,16 @@ Padrão de legenda: ${page.caption_pattern || ''}. Palavras a evitar: ${page.for
 Regras fixas: português do Brasil; escrita direta; nunca usar frases de contraste do tipo "não é X, é Y" ou "não precisa X, precisa Y".`;
 }
 const S = { STRING: { type: 'STRING' }, INT: { type: 'INTEGER' } };
+// Padrão das legendas: parágrafos curtos separados por uma linha em branco, sem hashtags.
+const FORMAT = 'Formato da legenda: parágrafos curtos (1 a 3 frases cada), separados por uma linha em branco. Não use hashtags.';
+const paragraphs = (t) => String(t || '').replace(/(^|\s)#[\p{L}\p{N}_]+/gu, '').replace(/\r/g, '').split(/\n+/).map((x) => x.trim()).filter(Boolean).join('\n\n');
 
 async function phraseCaption(phrase, page, pattern) {
   return json(`Crie a legenda de um post de Instagram para a frase abaixo, seguindo a identidade da página.
 ${voice(page)}
 ${pattern ? 'Estrutura pedida para a legenda: ' + pattern : ''}
 Frase do post: """${phrase.replace(/==/g, '')}"""
-Devolva a legenda (sem hashtags) e de 5 a 12 hashtags em uma linha.`, { type: 'OBJECT', properties: { caption: S.STRING, hashtags: S.STRING }, required: ['caption', 'hashtags'] });
+${FORMAT}`, { type: 'OBJECT', properties: { caption: S.STRING }, required: ['caption'] }).then((r) => ({ caption: paragraphs(r.caption), hashtags: '' }));
 }
 
 async function ocrPrint(b64, mime, page, extra) {
@@ -67,11 +70,12 @@ const carouselSchema = { type: 'OBJECT', properties: {
 }, required: ['title', 'caption', 'hashtags', 'slides'] };
 
 async function carousel(source, num, extra, page) {
-  return json(`Crie um carrossel de Instagram com exatamente ${num} slides sobre: """${source}""".
+  const r = await json(`Crie um carrossel de Instagram com exatamente ${num} slides sobre: """${source}""".
 Slide 1: gancho forte (até 12 palavras). Slides do meio: uma ideia por slide, até 35 palavras. Último slide: chamada para ação.
-Marque no máximo 1 trecho por slide com ==assim== para destaque. Em cada slide, descreva em photo_query (em inglês) uma fotografia que combine.
+Marque no máximo 1 trecho por slide com ==assim== para destaque. ${FORMAT} Deixe hashtags vazio. Em cada slide, descreva em photo_query (em inglês) uma fotografia que combine.
 layout_role: "capa", "conteudo" ou "cta". ${extra || ''}
 ${voice(page)}`, carouselSchema);
+  return Object.assign(r, { caption: paragraphs(r.caption), hashtags: '' });
 }
 
 async function slideImage(query, slideText, page) {
