@@ -179,7 +179,7 @@ function tgCard() {
 function thumb(p, selectable) {
   const n = p.output_files_json?.length || 0;
   return `<div class="thumb"><div class="img"><img loading="lazy" src="${fileUrl(p.preview_path, p.updated_at)}"><span class="tag pill">${p.studio_type === 'frase' ? 'Frase' : `Carrossel • ${n}`}${p.reel_path ? ' • Reels' : ''}</span>${selectable ? `<input type="checkbox" class="sel" data-a="psel" data-id="${p.id}" ${ST.selected.has(p.id) ? 'checked' : ''}>` : ''}</div>
-  <div class="meta"><b>${esc(p.title || '')}</b>${p.caption_error ? `<span class="small" style="color:var(--bad)">Legenda: ${esc(p.caption_error)}</span>` : ''}
+  <div class="meta"><b>${esc(p.title || '')}</b>${p.caption_error ? `<span class="small" style="color:var(--bad)">A legenda não foi gerada: ${esc(String(p.caption_error).replace(/^Gemini: /, '').slice(0, 140))}</span>` : ''}${!p.caption ? `<button class="btn sm gold" data-a="pcapai" data-id="${p.id}">${I('wand')}Gerar legenda com IA</button>` : ''}
   <div class="acts"><button class="btn sm" data-a="pedit" data-id="${p.id}">${I('edit')}Editar</button>${p.studio_type === 'frase' ? `<button class="btn sm" data-a="preel" data-id="${p.id}">${I('film')}Reels</button>` : ''}
   <button class="icon-btn" title="Copiar legenda" data-a="pcap" data-id="${p.id}">${I('copy')}</button><button class="icon-btn" title="Enviar ao Telegram" data-a="ptg" data-id="${p.id}">${I('send')}</button><button class="icon-btn" title="Baixar ZIP" data-a="pzip" data-id="${p.id}">${I('zip')}</button><button class="icon-btn" title="Mostrar arquivo" data-a="pshow" data-id="${p.id}">${I('folder')}</button><button class="icon-btn" title="Duplicar" data-a="pdup" data-id="${p.id}">${I('dup')}</button><button class="icon-btn" title="Excluir" data-a="pdel" data-id="${p.id}">${I('trash')}</button></div></div></div>`;
 }
@@ -195,7 +195,7 @@ function openFraseEditor(p) {
   FORM.fe = E; FORM.fel = E.layout;
   const draw = () => swapPreview('pv_fe', fraseHTML(E.phrase, E.layout, pg, p.config_json.card_index), 1080, 1350, 380);
   const body = () => `<div class="row between"><h3>Editar card de frase</h3><div class="row"><button class="btn ghost" data-a="mclose">Cancelar</button><button class="btn gold" data-a="fesave" data-id="${p.id}">${I('check')}Salvar e renderizar</button></div></div>
-   <div class="grid g2" style="margin-top:10px"><div>${c.area('fe', 'phrase', 'Frase', '', 4)}${c.area('fe', 'caption', 'Legenda', '', 5)}${c.text('fe', 'hashtags', 'Hashtags')}${fraseControls('fel', true)}</div><div class="prev-box" id="pv_fe" style="align-self:start;position:sticky;top:0"></div></div>`;
+   <div class="grid g2" style="margin-top:10px"><div>${c.area('fe', 'phrase', 'Frase', '', 4)}${c.area('fe', 'caption', 'Legenda', '', 5)}<button class="btn sm" style="margin-top:8px" data-a="ecapai" data-id="${p.id}">${I('wand')}Gerar legenda com IA</button>${c.text('fe', 'hashtags', 'Hashtags')}${fraseControls('fel', true)}</div><div class="prev-box" id="pv_fe" style="align-self:start;position:sticky;top:0"></div></div>`;
   const m = modal(body());
   ON.fe = draw; ON.fel = (k) => { if (k === 'template') { m.querySelector('.modal').innerHTML = body(); } draw(); };
   draw();
@@ -217,7 +217,7 @@ function openCarEditor(p) {
       ${c.text('ces', 'photo_query', 'Descrição para a foto com IA', 'ex.: woman praying at sunrise')}
       ${s.photo ? `<div class="ctl-grid">${c.range('cec', 'x', 'Enquadrar horizontal', 0, 100)}${c.range('cec', 'y', 'Enquadrar vertical', 0, 100)}${c.range('cec', 'zoom', 'Zoom', 1, 3, 0.05)}</div>` : ''}` : ''}
     ${E.tab === 'visual' ? carControls('cel') : ''}
-    ${E.tab === 'texto' ? `${c.text('ce', 'title', 'Título')}${c.area('ce', 'caption', 'Legenda', '', 7)}${c.text('ce', 'hashtags', 'Hashtags')}` : ''}</div>
+    ${E.tab === 'texto' ? `${c.text('ce', 'title', 'Título')}${c.area('ce', 'caption', 'Legenda', '', 7)}<button class="btn sm" style="margin-top:8px" data-a="ecapai" data-id="${p.id}">${I('wand')}Gerar legenda com IA</button>${c.text('ce', 'hashtags', 'Hashtags')}` : ''}</div>
     <div class="prev-box" id="pv_ce" style="align-self:start"></div></div>`; };
   const redraw = () => { m.querySelector('.modal').innerHTML = body(); draw(); };
   ON.ces = (k) => (k === 'template' ? redraw() : draw()); ON.cec = draw; ON.cel = (k) => (k === 'template' ? redraw() : draw()); ON.ce = () => {};
@@ -295,6 +295,13 @@ export const studioActions = {
   pshow(_, id) { call('showItem', proj(id).preview_path); },
   async pdup(_, id) { await call('projectDuplicate', Number(id)); await refreshProjects(); toast('Projeto duplicado.'); rerender.fn(); },
   async pdel(_, id) { if (!confirm('Excluir este projeto?')) return; await call('projectsDelete', [Number(id)]); ST.selected.delete(Number(id)); await refreshProjects(); rerender.fn(); },
+  async pcapai(_, id) { await busy('Escrevendo a legenda…', () => call('captionAI', Number(id))); await refreshProjects(); rerender.fn(); toast('Legenda pronta.'); },
+  async ecapai(_, id) {
+    const p = await busy('Escrevendo a legenda…', () => call('captionAI', Number(id)));
+    const E = FORM.fe && ST.modal && !ST.modal.__ce ? FORM.fe : FORM.ce; E.caption = p.caption; E.hashtags = p.hashtags;
+    const box = ST.modal; box.querySelector('[data-k="caption"]').value = p.caption; const h = box.querySelector('[data-k="hashtags"]'); if (h) h.value = p.hashtags;
+    await refreshProjects(); toast('Legenda pronta.');
+  },
   mclose() { closeModal(); },
   async fesave(_, id) { const E = FORM.fe; await busy('Renderizando…', () => call('fraseRerender', Number(id), { phrase: E.phrase, layout: E.layout, caption: E.caption, hashtags: E.hashtags })); closeModal(); await refreshProjects(); rerender.fn(); toast('Card atualizado.'); },
   cesel(v) { const ce = ST.modal.__ce; ce.E.cur = Number(v); ce.redraw(); },

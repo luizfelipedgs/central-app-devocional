@@ -76,14 +76,14 @@ app.whenReady().then(() => { try {
     },
     showItem: (p) => shell.showItemInFolder(p), openExternal: (u) => shell.openExternal(u),
     // configurações
-    settingsGet: () => ({ gemini: !!store.getSecret('gemini_api_key'), gemini_model: store.getSetting('gemini_model', 'gemini-2.5-flash'), gemini_image_model: store.getSetting('gemini_image_model', 'gemini-2.5-flash-image'), kiwify: K.connected(), telegram: T.status(), encrypted: safeStorage.isEncryptionAvailable() }),
+    settingsGet: () => ({ gemini: !!store.getSecret('gemini_api_key'), gemini_model: /^gemini-(1|2)\./.test(store.getSetting('gemini_model', '')) || !store.getSetting('gemini_model', '') ? 'gemini-3.5-flash-lite' : store.getSetting('gemini_model'), gemini_image_model: /^gemini-(1|2)\./.test(store.getSetting('gemini_image_model', '')) || !store.getSetting('gemini_image_model', '') ? 'gemini-3.1-flash-image' : store.getSetting('gemini_image_model'), kiwify: K.connected(), telegram: T.status(), encrypted: safeStorage.isEncryptionAvailable() }),
     settingsSet: (o) => { if ('gemini_api_key' in o) store.setSecret('gemini_api_key', o.gemini_api_key); for (const k of ['gemini_model', 'gemini_image_model']) if (o[k]) store.setSetting(k, o[k]); return true; },
     geminiTest: () => require('./gemini').test(),
     // estúdio
     pagesList: S.listPages, pageSave: S.savePage, pageDelete: S.deletePage, assetUpload: S.uploadAsset,
     foldersList: S.listFolders, folderSave: S.saveFolder, folderDelete: S.deleteFolder, folderDuplicate: S.duplicateFolder,
     projectsList: S.listProjects, projectUpdate: S.updateProject, projectsDelete: S.deleteProjects, projectsMove: S.moveProjects, projectDuplicate: S.duplicateProject,
-    frasesGenerate: S.generateFrases, fraseRerender: S.rerenderFrase, fraseOcr: S.ocrPrint, fraseReplicate: S.replicate,
+    captionAI: S.captionAI, frasesGenerate: S.generateFrases, fraseRerender: S.rerenderFrase, fraseOcr: S.ocrPrint, fraseReplicate: S.replicate,
     carouselGenerate: S.generateCarousel, carouselRender: S.renderCarouselProject, slideImage: S.slideImageAI,
     musicList: S.listMusic, musicAdd: S.addMusic, toReel: S.toReel,
     // telegram

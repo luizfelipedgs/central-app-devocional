@@ -4,14 +4,31 @@ const store = require('./store');
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 const key = () => { const k = store.getSecret('gemini_api_key'); if (!k) throw new Error('Configure a chave do Gemini em Configurações.'); return k; };
-const textModel = () => store.getSetting('gemini_model', 'gemini-2.5-flash');
-const imageModel = () => store.getSetting('gemini_image_model', 'gemini-2.5-flash-image');
+// Modelos em ordem de preferência. Se o Google aposentar um, o programa passa para o próximo e lembra qual funcionou.
+const TEXT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.1-flash-lite', 'gemini-3.6-flash'];
+const IMAGE_MODELS = ['gemini-3.1-flash-image', 'gemini-3.1-flash-lite-image', 'gemini-3-pro-image'];
+const old = (m) => !m || /^gemini-(1|2)\./.test(m);
+const textModel = () => { const m = store.getSetting('gemini_model', ''); return old(m) ? TEXT_MODELS[0] : m; };
+const imageModel = () => { const m = store.getSetting('gemini_image_model', ''); return old(m) ? IMAGE_MODELS[0] : m; };
+const retired = (msg, st) => st === 404 || /no longer available|not found|is not supported|deprecated|unsupported model/i.test(msg || '');
 
-async function call(model, body) {
+async function once(model, body) {
   const r = await fetch(BASE + model + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key() }, body: JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error('Gemini: ' + (d.error?.message || r.status));
+  if (!r.ok) { const e = new Error(d.error?.message || String(r.status)); e.status = r.status; throw e; }
   return d;
+}
+async function call(model, body) {
+  const isImg = IMAGE_MODELS.includes(model) || /image/.test(model);
+  const list = [model, ...(isImg ? IMAGE_MODELS : TEXT_MODELS).filter((m) => m !== model)];
+  let last;
+  for (const m of list) {
+    try { const d = await once(m, body); if (m !== model) store.setSetting(isImg ? 'gemini_image_model' : 'gemini_model', m); return d; }
+    catch (e) { last = e; if (!retired(e.message, e.status)) break; }
+  }
+  if (/api key|API_KEY|permission/i.test(last?.message || '')) throw new Error('Gemini: a chave da API não foi aceita. Confira a chave em Configurações.');
+  if (/quota|rate|exhausted/i.test(last?.message || '')) throw new Error('Gemini: limite de uso atingido. Aguarde alguns minutos ou ative o faturamento no Google AI Studio.');
+  throw new Error('Gemini: ' + (last?.message || 'erro desconhecido'));
 }
 async function json(prompt, schema, images) {
   const parts = [{ text: prompt }];

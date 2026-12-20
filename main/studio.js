@@ -111,6 +111,14 @@ async function replicate(id, targetIds) {
   return out;
 }
 
+// Gera (ou refaz) legenda e hashtags de um projeto já criado
+async function captionAI(id) {
+  const p = project(id); const pg = page(p.page_id) || db().pages[0];
+  const text = p.studio_type === 'frase' ? p.config_json.phrase : (p.config_json.slides || []).map((s) => s.text).join('\n');
+  const c = await G.phraseCaption(text, pg, pg?.caption_pattern);
+  return updateProject(id, { caption: c.caption || '', hashtags: c.hashtags || '', caption_error: null });
+}
+
 /* ---------- Carrosséis ---------- */
 async function fillImages(slides, cfg, pg) {
   if ((cfg.template || '') === 'text_only') return slides;
@@ -196,5 +204,5 @@ function zipProjects(projects, dest) {
 
 module.exports = { DEFAULT_PAGE, listPages, savePage, deletePage, ensureDefaultPage, uploadAsset, page, project,
   listFolders, saveFolder, deleteFolder, duplicateFolder, listProjects, updateProject, deleteProjects, moveProjects, duplicateProject,
-  generateFrases, rerenderFrase, ocrPrint, replicate, generateCarousel, renderCarouselProject, slideImageAI,
+  captionAI, generateFrases, rerenderFrase, ocrPrint, replicate, generateCarousel, renderCarouselProject, slideImageAI,
   listMusic, addMusic, toReel, zipProjects, captionText, splitPhrases };
