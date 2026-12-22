@@ -58,9 +58,9 @@ Frase do post: """${phrase.replace(/==/g, '')}"""
 ${FORMAT}`, { type: 'OBJECT', properties: { caption: S.STRING }, required: ['caption'] }).then((r) => ({ caption: paragraphs(r.caption), hashtags: '' }));
 }
 
-async function ocrPrint(b64, mime, page, extra) {
+async function ocrPrint(b64, mime, page, extra, plain) {
   return json(`Leia o texto principal desta imagem (print de post ou frase). Reescreva a ideia com as palavras da página abaixo, mantendo o sentido e o tamanho parecido.
-Marque com ==assim== a parte mais forte (no máximo 1 trecho). ${extra || ''}
+${plain ? 'Não use marcações de destaque.' : 'Marque com ==assim== a parte mais forte (no máximo 1 trecho).'} ${extra || ''}
 ${voice(page)}`, { type: 'OBJECT', properties: { original: S.STRING, phrase: S.STRING }, required: ['phrase'] }, [{ data: b64, mime }]);
 }
 

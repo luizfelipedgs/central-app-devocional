@@ -57,6 +57,7 @@ async function sendFolder(fid) { for (const p of S.listProjects({ folder_id: fid
 
 /* ---------- Recebimento ---------- */
 async function fromPhrase(chatId, phrase) {
+  phrase = String(phrase).replace(/==(.+?)==/g, '$1').replace(/==/g, ''); // pelo Telegram o card sai sem destaque de pincel
   const pid = store.getSetting('last_frase_page_id', null) || S.listPages()[0]?.id;
   const layout = store.getSetting('last_frase_layout_json', null);
   const [p] = await S.generateFrases({ page_id: pid, folder_id: null, phrases_text: phrase, use_ai_caption: !!store.getSecret('gemini_api_key'), layout_override: layout || undefined });
@@ -108,7 +109,7 @@ async function handle(u) {
       const tmp = path.join(store.dir(), 'tmp', 'tg-' + Date.now() + path.extname(f.file_path || '.jpg'));
       fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
       const pid = store.getSetting('last_frase_page_id', null) || S.listPages()[0]?.id;
-      const o = await S.ocrPrint(tmp, pid, text); fs.unlink(tmp, () => {});
+      const o = await S.ocrPrint(tmp, pid, text, true); fs.unlink(tmp, () => {});
       return fromPhrase(c, o.phrase);
     }
     const phrase = text.replace(/^\/frases\s*/, '');
