@@ -62,6 +62,8 @@ async function fromPhrase(chatId, phrase) {
   const layout = store.getSetting('last_frase_layout_json', null);
   const [p] = await S.generateFrases({ page_id: pid, folder_id: null, phrases_text: phrase, use_ai_caption: !!store.getSecret('gemini_api_key'), layout_override: layout || undefined });
   await sendProject(p.id, chatId); onEvent('projects');
+  if (!store.getSecret('gemini_api_key')) await tg('sendMessage', { chat_id: chatId, text: 'ℹ️ Para a legenda sair junto, cole a chave do Gemini em Configurações na Central.' });
+  else if (p.caption_error || !p.caption) await tg('sendMessage', { chat_id: chatId, text: '⚠️ O card saiu sem legenda. Motivo: ' + String(p.caption_error || 'a IA não devolveu texto').replace(/^Gemini: /, '').slice(0, 300) });
 }
 async function handle(u) {
   if (u.callback_query) {

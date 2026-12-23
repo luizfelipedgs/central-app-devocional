@@ -84,7 +84,7 @@ async function generateFrases({ page_id, folder_id, phrases_text, use_ai_caption
     const p = newProject({ studio_type: 'frase', page_id: pg.id, folder_id: folder_id ?? null, title: phrase.replace(/==|\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60), source_input: phrase, config_json: { phrase, layout: cfg, card_index: i + 1 } });
     const [file, cap] = await Promise.all([
       R.renderFraseCard(phrase, cfg, pg, i + 1, p.id),
-      use_ai_caption ? gate(() => G.phraseCaption(phrase, pg, caption_pattern).catch((e) => ({ caption: '', hashtags: '', error: e.message }))) : Promise.resolve(null),
+      use_ai_caption ? gate(() => G.phraseCaption(phrase, pg, caption_pattern).catch(() => new Promise((r) => setTimeout(r, 2500)).then(() => G.phraseCaption(phrase, pg, caption_pattern))).catch((e) => ({ caption: '', hashtags: '', error: e.message }))) : Promise.resolve(null),
     ]);
     return updateProject(p.id, { output_files_json: [file], preview_path: file, caption: cap?.caption || '', hashtags: cap?.hashtags || '', caption_error: cap?.error || null });
   }));
