@@ -119,7 +119,7 @@ export function viewFrases() {
    <div class="grid g2" style="gap:12px">${`<div><label class="f">Identidade Visual</label><select class="in" data-o="fr" data-k="page_id" data-num="1">${opts(ST.pages, F.page_id)}</select></div>`}<div><label class="f">Salvar na pasta</label><select class="in" data-o="fr" data-k="folder_id">${opts(ST.folders, F.folder_id, 'Sem pasta')}</select></div></div>
    ${c.area('fr', 'text', 'Frases (separe várias com uma linha ---)', 'Deus não te esqueceu. ==Ele está preparando o seu tempo.==\n---\nOutra frase...', 9)}
    <p class="muted small" style="margin-top:6px">Use ==trecho== para o destaque de pincel e **trecho** para negrito. Cards na fila: <b id="fr_n">${F.text.trim() ? F.text.split(/\n\s*-{3,}\s*\n/).filter((s) => s.trim()).length : 0}</b></p>
-   <div class="row wrap" style="margin-top:8px"><button class="btn sm" data-a="ocr">${I('img')}Ler print e adaptar (IA)</button></div>
+   <div class="row wrap" style="margin-top:8px"><button class="btn sm" data-a="ocr" data-v="copy">${I('img')}Copiar texto de um print</button><button class="btn sm" data-a="ocr" data-v="adapt">${I('wand')}Ler print e reescrever com a minha voz</button></div>
    <div class="grid g2" style="gap:12px">${c.sel('fro', 'template', 'Modelo deste lote', [['', 'Padrão da página (' + (FRASE_TPL.find((x) => x[0] === pg?.frase_layout_json?.template)?.[1] || '') + ')'], ...FRASE_TPL])}<div>${c.check('fr', 'ai', 'Gerar legenda com IA')}</div></div>
    ${t === 'photo_bg' && F.override.template === 'photo_bg' ? photoSlots('fro') : ''}
    ${F.ai ? c.text('fr', 'pattern', 'Estrutura da legenda (opcional)', pg?.caption_pattern || '') : ''}
@@ -250,9 +250,9 @@ export const studioActions = {
   logodel() { ST.editPage.logo_path = ''; rerender.fn(); },
   async bgadd(_, __, el) { const o = FORM[el.dataset.o]; const fs = await call('pickFiles', { multi: true, filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] }); o.bg_image_paths = o.bg_image_paths || []; for (const f of fs.slice(0, 5 - o.bg_image_paths.length)) o.bg_image_paths.push(await call('assetUpload', f, 'fundo')); if (!o.bg_image_path) o.bg_image_path = o.bg_image_paths[0]; if (ST.modal) { ON[el.dataset.o]?.('template'); } else rerender.fn(); },
   bgdel(v, __, el) { const o = FORM[el.dataset.o]; o.bg_image_paths.splice(Number(v), 1); o.bg_image_path = o.bg_image_paths[0] || ''; if (ST.modal) ON[el.dataset.o]?.('template'); else rerender.fn(); },
-  async ocr() {
+  async ocr(v) {
     const [f] = await call('pickFiles', { filters: [{ name: 'Imagens', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] }); if (!f) return;
-    const r = await busy('Lendo o print com IA…', () => call('fraseOcr', f, ST.frases.page_id, ''));
+    const r = await busy(v === 'adapt' ? 'Lendo o print e reescrevendo…' : 'Copiando o texto do print…', () => call('fraseOcr', f, ST.frases.page_id, '', false, v === 'adapt' ? 'adapt' : 'copy'));
     ST.frases.text = (ST.frases.text.trim() ? ST.frases.text.trim() + '\n---\n' : '') + r.phrase; rerender.fn();
   },
   async frgen() {

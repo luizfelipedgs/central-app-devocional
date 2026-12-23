@@ -97,9 +97,9 @@ async function rerenderFrase(id, { phrase, layout, caption, hashtags }) {
   for (const f of p.output_files_json) if (f !== file) fs.unlink(f, () => {});
   return updateProject(id, { config_json: Object.assign({}, p.config_json, { phrase: ph, layout: cfg }), output_files_json: [file], preview_path: file, title: ph.replace(/==|\*\*/g, '').replace(/\s+/g, ' ').slice(0, 60), caption: caption ?? p.caption, hashtags: hashtags ?? p.hashtags, reel_path: null });
 }
-async function ocrPrint(filePath, page_id, extra, plain) {
+async function ocrPrint(filePath, page_id, extra, plain, mode) {
   const b = fs.readFileSync(filePath); const mime = /\.jpe?g$/i.test(filePath) ? 'image/jpeg' : /\.webp$/i.test(filePath) ? 'image/webp' : 'image/png';
-  return G.ocrPrint(b.toString('base64'), mime, page(page_id), extra, plain);
+  return G.ocrPrint(b.toString('base64'), mime, page(page_id), extra, plain, mode);
 }
 async function replicate(id, targetIds) {
   const src = project(id); const out = [];

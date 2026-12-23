@@ -30,10 +30,10 @@ async function call(model, body) {
   if (/quota|rate|exhausted/i.test(last?.message || '')) throw new Error('Gemini: limite de uso atingido. Aguarde alguns minutos ou ative o faturamento no Google AI Studio.');
   throw new Error('Gemini: ' + (last?.message || 'erro desconhecido'));
 }
-async function json(prompt, schema, images) {
+async function json(prompt, schema, images, temperature) {
   const parts = [{ text: prompt }];
   for (const im of images || []) parts.push({ inline_data: { mime_type: im.mime || 'image/png', data: im.data } });
-  const d = await call(textModel(), { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.9 } });
+  const d = await call(textModel(), { contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: temperature ?? (images?.length ? 0.2 : 0.9) } });
   const txt = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '{}';
   return JSON.parse(txt);
 }
@@ -43,7 +43,7 @@ function voice(page) {
   return `Página: ${page.name || ''} (${page.handle || ''}). Nicho: ${page.niche || ''}. Público-alvo: ${page.target_audience || ''}.
 Tom de voz: ${page.tone || ''}. Exemplo de legenda da página: """${page.sample_caption || ''}""". CTA padrão: ${page.default_cta || ''}.
 Padrão de legenda: ${page.caption_pattern || ''}. Palavras a evitar: ${page.forbidden_words || ''}.
-Regras fixas: português do Brasil; escrita direta; nunca usar frases de contraste do tipo "não é X, é Y" ou "não precisa X, precisa Y".`;
+Regras fixas: português do Brasil com acentuação e pontuação corretas (á, ç, ã, é…); escrita direta; nunca usar frases de contraste do tipo "não é X, é Y" ou "não precisa X, precisa Y".`;
 }
 const S = { STRING: { type: 'STRING' }, INT: { type: 'INTEGER' } };
 // Padrão das legendas: parágrafos curtos separados por uma linha em branco, sem hashtags.
@@ -58,7 +58,13 @@ Frase do post: """${phrase.replace(/==/g, '')}"""
 ${FORMAT}`, { type: 'OBJECT', properties: { caption: S.STRING }, required: ['caption'] }).then((r) => ({ caption: paragraphs(r.caption), hashtags: '' }));
 }
 
-async function ocrPrint(b64, mime, page, extra, plain) {
+// mode 'copy': transcreve o texto do print exatamente como está. mode 'adapt': reescreve com a voz da página.
+async function ocrPrint(b64, mime, page, extra, plain, mode) {
+  if (mode !== 'adapt') {
+    const r = await json(`Transcreva exatamente o texto principal desta imagem (a frase do post). Copie palavra por palavra, com a mesma acentuação, pontuação, aspas e quebras de frase. Não reescreva, não resuma, não corrija e não acrescente nada. Ignore @, nomes de perfil, logos, marcas d'água e textos de interface.`,
+      { type: 'OBJECT', properties: { phrase: S.STRING }, required: ['phrase'] }, [{ data: b64, mime }]);
+    return { phrase: String(r.phrase || '').trim() };
+  }
   return json(`Leia o texto principal desta imagem (print de post ou frase). Reescreva a ideia com as palavras da página abaixo, mantendo o sentido e o tamanho parecido.
 ${plain ? 'Não use marcações de destaque.' : 'Marque com ==assim== a parte mais forte (no máximo 1 trecho).'} ${extra || ''}
 ${voice(page)}`, { type: 'OBJECT', properties: { original: S.STRING, phrase: S.STRING }, required: ['phrase'] }, [{ data: b64, mime }]);

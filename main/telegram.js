@@ -103,13 +103,13 @@ async function handle(u) {
     if (text === '/projetos') { const l = S.listProjects().slice(0, 5); return tg('sendMessage', { chat_id: c, text: l.length ? 'Últimos projetos:' : 'Nenhum projeto ainda.', reply_markup: { inline_keyboard: l.map((p) => [{ text: (p.studio_type === 'frase' ? '💬 ' : '🖼️ ') + cut(p.title || '', 40), callback_data: 'send_proj:' + p.id }]) } }); }
     const photo = m.photo?.length ? m.photo[m.photo.length - 1] : (m.document && /^image\//.test(m.document.mime_type || '') ? m.document : null);
     if (photo) {
-      await tg('sendMessage', { chat_id: c, text: '⏳ Lendo o print e montando o card…' });
+      await tg('sendMessage', { chat_id: c, text: '⏳ Copiando o texto do print e montando o card…' });
       const f = await tg('getFile', { file_id: photo.file_id });
       const r = await fetch(`https://api.telegram.org/file/bot${store.getSecret('telegram_bot_token')}/${f.file_path}`);
       const tmp = path.join(store.dir(), 'tmp', 'tg-' + Date.now() + path.extname(f.file_path || '.jpg'));
       fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
       const pid = store.getSetting('last_frase_page_id', null) || S.listPages()[0]?.id;
-      const o = await S.ocrPrint(tmp, pid, text, true); fs.unlink(tmp, () => {});
+      const o = await S.ocrPrint(tmp, pid, '', true, 'copy'); fs.unlink(tmp, () => {});
       return fromPhrase(c, o.phrase);
     }
     const phrase = text.replace(/^\/frases\s*/, '');
